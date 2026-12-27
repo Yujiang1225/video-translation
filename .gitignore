@@ -1,0 +1,24 @@
+# Ship only audited files. Add future source files explicitly.
+*
+!/.gitignore
+!/README.md
+!/docs/
+!/docs/panel.png
+!/docs/settings.png
+!/extension/
+!/extension/opencc/
+!/extension/manifest.json
+!/extension/player.js
+!/extension/reader.js
+!/extension/worker.js
+!/extension/vault.js
+!/extension/library.html
+!/extension/library.js
+!/extension/vt16.png
+!/extension/vt32.png
+!/extension/vt48.png
+!/extension/vt128.png
+!/extension/opencc/LICENSE
+!/extension/opencc/Apache-2.0.txt
+!/extension/opencc/THIRD_PARTY_LICENSES.md
+!/extension/opencc/t2cn.js

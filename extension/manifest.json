@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "Video Translation",
+  "version": "0.2.2",
+  "description": "在 YouTube 显示可移动的双语字幕，并整理本地学习文档。",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "Video Translation · 显示 / 隐藏字幕面板",
+    "default_icon": {
+      "16": "vt16.png",
+      "32": "vt32.png",
+      "48": "vt48.png",
+      "128": "vt128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "player.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "matches": [
+        "https://www.youtube.com/*"
+      ]
+    },
+    {
+      "js": [
+        "opencc/t2cn.js",
+        "reader.js"
+      ],
+      "matches": [
+        "https://www.youtube.com/*"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "optional_host_permissions": [
+    "https://api.deepseek.com/*"
+  ],
+  "options_page": "library.html",
+  "short_name": "VT",
+  "icons": {
+    "16": "vt16.png",
+    "32": "vt32.png",
+    "48": "vt48.png",
+    "128": "vt128.png"
+  }
+}
