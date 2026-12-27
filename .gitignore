@@ -9,6 +9,8 @@
 !/extension/opencc/
 !/extension/manifest.json
 !/extension/player.js
+!/extension/bilibili.js
+!/extension/sources.js
 !/extension/reader.js
 !/extension/worker.js
 !/extension/vault.js

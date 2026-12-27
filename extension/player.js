@@ -24,10 +24,10 @@
   let last=0
   window.addEventListener('message',async e=>{
     const msg=e.data
-    if(e.source!==window||e.origin!==location.origin||msg?.type!=='vt:read'||msg.vid!==getId()||
+    if(e.source!==window||e.origin!==location.origin||msg?.type!=='tingye:read'||msg.vid!==getId()||
         !/^[\w-]{11}$/.test(msg.vid)||Date.now()-last<500)return
     last=Date.now()
-    const reply={type:'vt:captions',vid:msg.vid,id:msg.id,original:[],chinese:[]}
+    const reply={type:'tingye:captions',vid:msg.vid,id:msg.id,original:[],chinese:[]}
     try{
       const player=document.getElementById('movie_player')
       const info=[player?.getPlayerResponse?.(),window.ytInitialPlayerResponse].find(x=>x?.videoDetails?.videoId===msg.vid&&x.captions)

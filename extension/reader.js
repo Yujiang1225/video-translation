@@ -1,4 +1,6 @@
 (() => {
+  const bili=location.origin==='https://www.bilibili.com'
+  const speechKey=bili?'biliSpeech':'ytSpeech'
   const host = document.createElement('div')
   const ui = host.attachShadow({mode:'closed'})
   const subHost = document.createElement('div')
@@ -42,7 +44,7 @@ main,#options,details{overflow:auto;overscroll-behavior:contain;scrollbar-width:
 main{flex:1;min-height:46px;padding:9px 10px}
 main:empty,main:not(:empty)+#empty{display:none}
 #empty{flex:1;align-items:center;justify-content:center;text-align:center;min-height:0;overflow:auto;gap:6px;font-size:13px;color:#a1a1a1}
-#empty>svg{width:38px;height:38px;stroke-width:1.25;margin-bottom:8px}
+#empty>*{flex-shrink:0}#empty>svg{width:38px;height:38px;stroke-width:1.25;margin-bottom:8px}
 #empty b{font-size:16px;color:#eee}
 #dictate{margin-top:10px;font-size:12px;color:#ccc;background:#212121}
 main button{display:grid;grid-template-columns:47px minmax(0,1fr);gap:0;height:auto;text-align:left;align-items:start;width:100%;padding:12px 11px;margin-bottom:3px;line-height:1.7;font-size:var(--vt-font,15px);color:#b2b2b2;white-space:normal;overflow-wrap:anywhere;border-radius:9px}
@@ -103,19 +105,20 @@ footer{padding:8px 14px 9px 10px;gap:9px}
     </header>
     <div id="workspace">
       <nav aria-label="字幕工具">
-        <button id="source" title="读取 YouTube 字幕或转写文稿">${cc}读取字幕</button>
-        <button id="audio" title="听写 · 识别正在播放的英语" aria-label="听写">${waves}</button>
+        <button id="source" title="读取当前视频字幕">${cc}读取字幕</button>
+        <button id="audio" title="听写 · 识别正在播放的音轨" aria-label="听写">${waves}</button>
         <span class="divider"></span>
         <button id="translate" title="使用 DeepSeek 翻译">${icon('M2 5h12M8 3v2m3 0c0 5-3 9-8 12m2-8c1 3 3 5 6 7m1 5 5-12 5 12m-8-4h6')}AI 翻译</button>
         <button id="summary" title="使用 DeepSeek 生成摘要">${icon('M4 6h8M4 12h9M4 18h13m1-16c.4 3 1.4 4 4 4.5-2.6.5-3.6 1.5-4 4.5-.4-3-1.4-4-4-4.5C16.6 6 17.6 5 18 2Z')}AI 总结</button>
       </nav>
       <div class="info">
         <span id="status" role="status"></span>
+        <button id="pack" hidden>安装语言包</button>
         <button id="stop" hidden disabled>${icon('M6 6h12v12H6z')}停止</button>
         <button id="follow" hidden aria-pressed="true" title="回到正在播放的句子">${icon('M4 5v14m5-10v6m5-12v18m5-14v10')}<span>跟随播放</span></button>
       </div>
       <main></main>
-      <div id="empty">${cc}<b>从视频字幕开始</b><span>点击「读取字幕」加载时间轴</span><button id="dictate">${waves}没有字幕？试试英语听写</button></div>
+      <div id="empty">${cc}<b>从视频字幕开始</b><span>点击「读取字幕」加载时间轴</span><button id="dictate">${waves}没有字幕？试试本地听写</button><button id="recordCC" hidden>跟录播放器 CC 字幕</button></div>
       <details id="result" hidden><summary>学习摘要</summary><div></div></details>
       <footer>
         <button id="mark" title="标记当前句" aria-pressed="false">${icon('M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z')}<span>标记</span></button>
@@ -128,6 +131,7 @@ footer{padding:8px 14px 9px 10px;gap:9px}
       ${segments('mode','显示位置',[['画面内','画面内'],['画面下方','画面下方'],['仅右栏','仅浮窗']])}
       ${segments('lang','显示语言',[['中文','简体中文'],['双语','双语'],['原文','原文']])}
       ${segments('target','AI 译为',[['zh','简体中文'],['en','英语']])}
+      ${segments(speechKey,'听写语言',[['zh-CN','普通话'],['en-US','英语']])}
       <div class="styles">
         <label for="listSize">浮窗字号<input type="range" min="13" max="26" id="listSize"><output id="listSizeVal" for="listSize"></output></label>
         <label for="size">画面字号<input type="range" min="14" max="40" id="size"><output id="sizeVal" for="size"></output></label>
@@ -140,10 +144,17 @@ footer{padding:8px 14px 9px 10px;gap:9px}
   overlay.innerHTML=`<style>:host{all:initial;display:block;z-index:2147483645;pointer-events:none}
   div{box-sizing:border-box;cursor:grab;touch-action:none;user-select:none;font:750 18px/1.48 system-ui,"Microsoft YaHei";color:white;text-align:center;border-radius:7px;padding:5px 13px;pointer-events:auto;max-width:96%;margin:auto;overflow-wrap:anywhere;text-shadow:0 2px 5px #000,0 0 1px #000;white-space:pre-line}
   </style><div></div>`
-  const cap=overlay.querySelector('div'), list=$('main'), state={listSize:15,target:'zh',mode:'画面内',lang:'中文',size:18,shade:55,x:.5,y:.82}
+  const cap=overlay.querySelector('div'), list=$('main'), state={biliSpeech:'zh-CN',ytSpeech:'en-US',listSize:15,target:'zh',mode:'画面内',lang:'中文',size:18,shade:55,x:.5,y:.82}
   const status=t=>$('#status').textContent=t
-  const video=()=>document.querySelector('#movie_player video.html5-main-video') || document.querySelector('video')
-  const id=()=>location.pathname==='/watch' ? new URLSearchParams(location.search).get('v') : null
+  const video=()=>bili?(document.querySelector('#bilibili-player video,.bpx-player-video-wrap video,.bpx-player-video-wrap bwp-video')||document.querySelector('video,bwp-video')):document.querySelector('#movie_player video.html5-main-video') || document.querySelector('video')
+  const id=()=>VTSource.page(location)
+  let live=false,ccTimer,liveAbort,meta={}
+  if(bili){
+    $('#recordCC').hidden=false
+    $('#recordCC').onclick=()=>request('cc').catch(()=>{finish();status('跟录未启动。')})
+    $('#empty b').textContent='把这一课存入学习库'
+    $('#empty span').textContent='点「归档学习」直接获取本分 P 的字幕'
+  }
   let vid=null, rows=[], active=-1, port=null, follow=true, drag, marks=new Set(), enabled=false, timer
   let notes,run=0,asr,stream,sourceName=''
   const simplify=OpenCC.Converter({from:'tw',to:'cn'})
@@ -190,13 +201,24 @@ footer{padding:8px 14px 9px 10px;gap:9px}
   }
   function busy(on){
     for(const key of buttons) $('#'+key).disabled=on
+    $('#recordCC').disabled=on;$('#pack').hidden=true
     $('#stop').disabled=!on;$('#stop').hidden=!on;$('#dictate').disabled=on;syncToolbar()
   }
-  function finish(){run++;if(asr){asr.onend=null;asr.abort();asr=null}if(stream){stream.getTracks().forEach(track=>track.stop());stream=null}if(port){port.disconnect();port=null}busy(false)}
+  function finish(){
+    if(live&&asr&&vid===id()&&rows.some(r=>r.partial)){
+      for(const row of rows)if(row.partial){row.partial=false;row.provisional=true}
+      snapshot()
+    }
+    run++;clearInterval(ccTimer);ccTimer=null;liveAbort?.abort()
+
+    if(asr){asr.onend=null;asr.abort();asr=null}if(stream){stream.getTracks().forEach(track=>track.stop());stream=null}if(port){port.disconnect();port=null}busy(false)}
+  function cleanSpeech(text){
+    return text.replace(/([\p{Script=Han}])\s+(?=[\p{Script=Han}])/gu,'$1').trim()
+  }
   function change(){
     if(vid===id())return
-    $('#result').hidden=true;notes=null;sourceName='';finish();vid=id();rows=[];marks.clear();list.replaceChildren();active=-1;subHost.remove();syncToolbar()
-    status(vid?'优先使用 YouTube 自带字幕 · AI 按量计费':'请打开普通 YouTube 视频。')
+    $('#result').hidden=true;notes=null;sourceName='';finish();live=false;meta={};vid=id();rows=[];marks.clear();list.replaceChildren();active=-1;subHost.remove();syncToolbar()
+    status(vid?(bili?'哔哩哔哩 · 可直接归档，无需 AI':'优先使用 YouTube 自带字幕 · AI 按量计费'):'请打开普通视频页。')
   }
   function label(r){
     return state.lang==='原文'||!r.zh?r.text:state.lang==='双语'?r.zh+'\n'+r.text:r.zh
@@ -220,7 +242,7 @@ footer{padding:8px 14px 9px 10px;gap:9px}
     const r=rows[i],b=list.children[i]||document.createElement('button')
     const ts=document.createElement('time')
     ts.textContent=(marks.has(i)?'★ ':'')+stamp(r.t)
-    b.replaceChildren(ts,document.createTextNode(state.lang==='原文'?r.text:(r.zh||r.text)))
+    b.replaceChildren(ts,document.createTextNode((state.lang==='原文'?r.text:(r.zh||r.text))+(r.provisional?'（待核对）':'')))
     if(state.lang==='双语' && r.zh && r.zh!==r.text){const s=document.createElement('small');s.textContent=r.text;b.append(s)}
     b.onclick=()=>{const v=video();if(v){v.currentTime=r.t;follow=true;tick(true)}}
     if(!b.parentNode)list.append(b)
@@ -236,9 +258,9 @@ footer{padding:8px 14px 9px 10px;gap:9px}
     change()
     const v=video()
     if(!enabled||!v||!rows.length||document.querySelector('#movie_player.ad-showing')){subHost.remove();return}
-    const player=document.querySelector('#movie_player')||v.parentElement
+    const player=(bili?v.closest('.bpx-player-video-wrap,.bpx-player-container,#bilibili-player'):document.querySelector('#movie_player'))||v.parentElement
     const below=state.mode==='画面下方'&&!document.fullscreenElement
-    const target=below?(document.querySelector('#below')||player.parentElement):player
+    const target=below?(bili?(document.querySelector('#bilibili-player')?.parentElement||player.parentElement):(document.querySelector('#below')||player.parentElement)):player
     let lo=0,hi=rows.length
     while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].t<=v.currentTime)lo=mid+1;else hi=mid}
     const i=lo-1,r=rows[i]
@@ -256,7 +278,7 @@ footer{padding:8px 14px 9px 10px;gap:9px}
     }
     if(!visible){subHost.remove();return}
     if(subHost.parentElement!==target || force){
-      if(below&&target===player.parentElement)player.after(subHost);else if(below)target.prepend(subHost);else target.append(subHost)
+      if(below&&bili)(document.querySelector('#bilibili-player')||player).after(subHost);else if(below&&target===player.parentElement)player.after(subHost);else if(below)target.prepend(subHost);else target.append(subHost)
       subHost.style.cssText=below?'position:relative;background:#080808;padding:8px;box-sizing:border-box':'position:absolute;inset:0'
       cap.style.position=below?'relative':'absolute'
       cap.style.width=below?'auto':'max-content'
@@ -289,7 +311,7 @@ footer{padding:8px 14px 9px 10px;gap:9px}
   }
   function prefs(){
     syncEyes()
-    for(const key of ['mode','lang','target']){
+    for(const key of ['mode','lang','target',speechKey]){
       for(const b of $('#'+key).children)b.setAttribute('aria-pressed',String(b.value===state[key]))
     }
     for(const key of ['size','shade','listSize']){
@@ -303,10 +325,11 @@ footer{padding:8px 14px 9px 10px;gap:9px}
   chrome.storage.local.get('prefs').then(x=>{Object.assign(state,x.prefs);prefs()})
   $('#library').onclick=()=>chrome.runtime.sendMessage('library')
   function store(){chrome.storage.local.set({prefs:state})}
-  for(const k of ['mode','lang','target'])$('#'+k).onclick=e=>{
+  for(const k of ['mode','lang','target',speechKey])$('#'+k).onclick=e=>{
     const b=e.target.closest('button')
     if(!b)return
     if(k==='mode'&&state.mode!=='仅右栏')state.previousMode=state.mode
+    if(k===speechKey)$('#pack').hidden=true
     state[k]=b.value
     if(k==='lang')rows.forEach((_,i)=>paint(i))
     prefs();store()
@@ -427,12 +450,12 @@ footer{padding:8px 14px 9px 10px;gap:9px}
       const finish=data=>{clearTimeout(timeout);window.removeEventListener('message',receive);resolve(data)}
       const receive=e=>{
         const d=e.data
-        if(e.origin!==location.origin||e.source!==window||d?.type!=='vt:captions'||d.id!==nonce||d.vid!==target)return
+        if(e.origin!==location.origin||e.source!==window||d?.type!=='tingye:captions'||d.id!==nonce||d.vid!==target)return
         finish(d)
       }
-      const timeout=setTimeout(()=>finish({}),4500)
+      const timeout=setTimeout(()=>finish({}),bili?14500:4500)
       window.addEventListener('message',receive)
-      window.postMessage({type:'vt:read',id:nonce,vid:target},location.origin)
+      window.postMessage({type:'tingye:read',id:nonce,vid:target},location.origin)
     })
   }
   function combine(original,cn){
@@ -450,7 +473,12 @@ footer{padding:8px 14px 9px 10px;gap:9px}
     }
     return original
   }
-  function display(data,name){
+  function display(data,name,partial=false){
+    if(partial)for(const row of data){
+      row.text=cleanSpeech(row.text)
+      if(row.zh)row.zh=cleanSpeech(row.zh)
+    }
+    live=partial;notes=null;$('#result').hidden=true
     for(const r of data){
       if(r.zh)r.zh=simplify(r.zh)
       else if(/[㐀-鿿]/.test(r.text)&&!/[ぁ-ヿ]/.test(r.text)){
@@ -482,6 +510,43 @@ footer{padding:8px 14px 9px 10px;gap:9px}
     if(restored)status('已恢复译文 · '+restored+' / '+data.length+' 句')
   }
   async function load(target,serial){
+    if(bili){
+      status('正在读取本分 P 的字幕…')
+      const result=await fromPlayer(target)
+      if(serial!==run||target!==id())return
+      meta={title:String(result.title||'').slice(0,400),author:String(result.author||'').slice(0,140)}
+      const track=trackRows(result.original)
+      if(track.length){
+        const origin=result.aligned?'已对照播放器字幕':/^ai/i.test(result.lang)?'B 站 AI 字幕':'B 站原字幕'
+        await present(track,origin,target,serial)
+        return
+      }
+      const v=video()
+      const mismatch=['mismatch','part'].includes(result.reason)
+      for(const track of Array.from(v?.textTracks||[])){
+        if(!['subtitles','captions'].includes(track.kind))continue
+        const cues=Array.from(track.cues||[],c=>({t:c.startTime,end:c.endTime,text:c.text})).filter(c=>c.text?.trim())
+        if(cues.length&&track.mode==='showing'&&(!v.duration||cues.at(-1).end>=v.duration*.62)){
+          display(trackRows(cues),'播放器字幕');return
+        }
+      }
+      const key='note_'+target
+      const saved=(await chrome.storage.local.get(key))[key]
+      if(serial!==run||target!==id())return
+      if(mismatch){
+        if(!live){rows=[];active=-1;list.replaceChildren();subHost.remove();syncToolbar()}
+        status(result.reason==='part'?'分 P 和播放时长不符，等正片加载后再试。':'已拦截与视频不符的字幕。请开启 B 站中文字幕后重读，或用听写。')
+        return
+      }
+      if(saved?.rows?.length&&(saved.live||saved.checkedVersion===1)){
+        display(saved.rows,saved.live?'已存听写片段':'学习库',!!saved.live)
+        if(saved.notes)showNotes(saved.notes)
+        return
+      }
+      status((result.reason==='restricted'?'有字幕但未取得正文，请登录 B 站并打开 CC 后重试。':
+        result.reason==='none'?'当前分 P 没有可读字幕。':'暂时无法读取字幕，请检查登录状态或稍后重试。')+'也可播放后听写。')
+      return
+    }
     status('正在读取 YouTube 字幕轨…')
     const result=await fromPlayer(target)
     if(target!==id()||serial!==run)return
@@ -498,7 +563,7 @@ footer{padding:8px 14px 9px 10px;gap:9px}
     const key='note_'+target
     const saved=(await chrome.storage.local.get(key))[key]
     if(target!==id()||serial!==run)return
-    if(saved?.rows?.length){display(saved.rows,'学习库');if(saved.notes)showNotes(saved.notes);return}
+    if(saved?.rows?.length){display(saved.rows,'学习库',!!saved.live);if(saved.notes)showNotes(saved.notes);return}
     status('未取得完整字幕。可在简介中打开「内容转文字」再重试，或点「听写」识别播放中的英语。')
   }
   function showNotes(n){
@@ -507,65 +572,143 @@ footer{padding:8px 14px 9px 10px;gap:9px}
     $('#result div').textContent=[n.summary,...n.points.map(s=>'• '+s)].join('\n\n')
     $('#result').hidden=false;$('#result').open=true
   }
+  function metadata(){
+    const p=VTSource.part.exec(vid)?.[2]
+    return {
+      title:bili?(meta.title||((document.querySelector('h1.video-title,h1')?.textContent||document.title).trim()+' · P'+p)):
+        (document.querySelector('h1.ytd-watch-metadata')?.textContent||document.title).trim().replace(/ - YouTube$/,''),
+      author:bili?(meta.author||document.querySelector('.up-name,.up-detail .name')?.textContent.trim()||'哔哩哔哩'):
+        document.querySelector('#owner #channel-name')?.textContent.trim()||'YouTube',
+      source:sourceName,live,checkedVersion:bili&&!live?1:undefined
+    }
+  }
+  function snapshot(){
+    if(!live||!rows.length||vid!==id())return
+    const v=vid
+    const confirmed=rows.filter(r=>!r.partial)
+    if(!confirmed.length)return
+    chrome.runtime.sendMessage({type:'vt-checkpoint',vid:v,rows:confirmed,marks:[...marks].filter(i=>i<confirmed.length),...metadata()})
+      .then(r=>{if(vid===v&&live&&r?.status)status(r.status)})
+      .catch(()=>{if(vid===v)status('自动保存失败，请停止后手动归档。')})
+  }
+  function startLive(source){
+    if(rows.length&&!live&&!confirm('开始实时记录将替换当前面板内容，已归档的全文会保留。继续吗？'))return false
+    if(!live){notes=null;$('#result').hidden=true;display([],source,true)}
+    else sourceName=source
+    return true
+  }
+  function record(t,end,text,partial=false){
+    if(!text||!Number.isFinite(t)||!Number.isFinite(end))return
+    const row={t:Math.max(0,t),end:Math.max(t+0.4,end),text,partial}
+    const cn=simplify(text)
+    if(cn!==text)row.zh=cn
+    let i=rows.length
+    while(i&&rows[i-1].t>row.t)i--
+    if(rows[i]?.t===row.t)rows[i]=row
+    else if(i>0&&rows[i-1].t===row.t){i--;rows[i]=row}
+    else{
+      rows.splice(i,0,row)
+      if(i!==rows.length-1)marks=new Set([...marks].map(n=>n>=i?n+1:n))
+    }
+    for(let j=i;j<rows.length;j++)paint(j)
+    tick(true)
+    if(!partial)snapshot()
+  }
+  function followCC(serial){
+    const v=video()
+    if(!startLive('B 站 CC 跟录')){busy(false);return}
+    let last='',at=-1
+    status('跟录中 · 请在播放器打开 CC，识别到字幕后自动保存。')
+    const sample=()=>{
+      if(serial!==run||vid!==id()||v!==video()||v.ended){finish();return}
+      const el=document.querySelector('.bpx-player-subtitle-panel-text,.bilibili-player-video-subtitle span,.bpx-player-subtitle-panel .subtitle-item-text')
+      const text=el?.getClientRects().length?el.innerText?.trim():''
+      if(!text){last='';return}
+      if(last!==text||Math.abs(v.currentTime-at)>8){
+        last=text;record(v.currentTime,v.currentTime+1.5,text)
+      }else if(rows.at(-1)?.text===text)rows.at(-1).end=v.currentTime+0.4
+      at=v.currentTime
+    }
+    ccTimer=setInterval(sample,200);sample()
+  }
   async function listen(serial){
     const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
-    const v=video()
-    if(!Speech?.available||!('processLocally' in Speech.prototype)||!v.captureStream){
-      status('此版本 Chrome 不支持浏览器离线听写。不会上传音频。');busy(false);return
+    const v=video(),lang=state[speechKey],chinese=lang==='zh-CN'
+    const name=chinese?'普通话':'英语'
+    const fail=t=>{if(serial===run){finish();status(t)}}
+    if(!Speech?.available||!('processLocally' in Speech.prototype)||!v.captureStream)
+      return fail('此浏览器不支持本地听写，请尝试读取视频自带字幕。')
+    let cfg,available
+    for(const code of chinese?['zh-CN','zh-Hans']:['en-US']){
+      cfg={langs:[code],processLocally:true}
+      available=await Speech.available(cfg).catch(()=>'unavailable')
+      if(serial!==run)return
+      if(available!=='unavailable')break
     }
-    const cfg={langs:['en-US'],processLocally:true}
-    const available=await Speech.available(cfg)
-    if(serial!==run)return
     if(available!=='available'){
-      busy(false)
-      if(available==='downloadable'||available==='downloading'){
-        if(available==='downloading')return status('Chrome 正在下载英语听写包，完成后重试。')
-        status('英语听写需要 Chrome 离线语言包。再次点击「安装英语包」下载。')
-        $('#audio').textContent='安装英语包'
-        $('#audio').onclick=async()=>{
-          try{status(await Speech.install(cfg)?'英语包已安装，请播放正片并点击听写。':'未安装语言包。')}
-          catch{status('无法安装语言包，请检查 Chrome 的离线语音识别设置。')}
-          $('#audio').textContent='听写';$('#audio').onclick=()=>request('audio').catch(()=>finish())
-        }
-      }else status('浏览器无法使用英语离线听写。未上传音频。')
+      if(available==='downloading')return fail('Chrome 正在下载'+name+'语言包，完成后重试。')
+      if(available!=='downloadable'||!Speech.install)return fail('Chrome 未提供'+name+'离线识别。未上传音频。')
+      fail('需要'+name+'离线语言包，请点击「安装语言包」。')
+      const button=$('#pack')
+      button.hidden=false
+      button.onclick=async()=>{
+        button.hidden=true
+        try{status(await Speech.install(cfg)?'已安装，请播放视频并点击听写。':'未安装语言包。')}
+        catch{status('语言包安装失败，请检查 Chrome 支持情况。')}
+      }
       return
     }
-    if(v.paused){busy(false);return status('先播放正片，再点击「听写」。只识别当前视频的英语音轨。')}
-    if(rows.length&&!confirm('从当前播放位置开始听写，覆盖面板中未归档的字幕？')){busy(false);return}
-    stream=v.captureStream()
+    if(v.paused)return fail('请先播放视频，再点听写。')
+    try{stream=v.captureStream()}catch{return fail('浏览器未允许读取当前音轨，无法听写。')}
     const track=stream.getAudioTracks()[0]
-    if(!track||track.readyState!=='live'){finish();return status('当前视频音轨不可用。')}
     stream.getVideoTracks().forEach(t=>t.stop())
+    if(!track||track.readyState!=='live'||track.muted)return fail('当前视频音轨暂不可用，请检查播放状态。')
+    if(!startLive('浏览器听写'))return finish()
     const rec=asr=new Speech()
-    rec.processLocally=true;rec.lang='en-US';rec.continuous=true;rec.interimResults=true
-    let start=v.currentTime
+    rec.processLocally=true;rec.lang=cfg.langs[0];rec.continuous=true;rec.interimResults=true
+    let start=v.currentTime,pendingStart=null,stopping=false
+    const stop=message=>{
+      if(serial!==run)return
+      fail(message)
+    }
     rec.onresult=e=>{
-      if(serial!==run||id()!==vid)return
-      if(document.querySelector('#movie_player.ad-showing')){finish();status('广告期间已停止听写。');return}
+      if(serial!==run||id()!==vid||v!==video())return
+      if(document.querySelector('#movie_player.ad-showing'))return stop('广告期间已暂停，正片开始后可继续听写。')
       for(let i=e.resultIndex;i<e.results.length;i++){
-        const text=e.results[i][0].transcript.trim()
+        const text=cleanSpeech(e.results[i][0].transcript),end=v.currentTime
         if(!text)continue
-        const end=v.currentTime
-        const r={t:Math.max(start,end-14),end:end+2,text}
-        const last=rows.at(-1)
-        if(last?.partial)rows.pop()
-        r.partial=!e.results[i].isFinal
-        if(!r.partial)start=end
-        rows.push(r);paint(rows.length-1);tick(true)
+        pendingStart??=Math.max(start,end-5)
+        record(pendingStart,end+0.5,text,!e.results[i].isFinal)
+        if(e.results[i].isFinal){start=end;pendingStart=null}
       }
     }
-    rec.onerror=e=>{if(serial===run){finish();status('听写已停止 · '+e.error)}}
-    rec.onend=()=>{if(serial===run){finish();status('听写结束，已保留 '+rows.length+' 句。')}}
-    v.addEventListener('seeking',()=>{if(serial===run){finish();status('跳转后听写已暂停。')}},{once:true})
+    rec.onerror=e=>stop('听写已停止 · '+e.error)
+    rec.onend=()=>{
+      if(serial!==run||id()!==vid)return
+      if(!stopping&&!v.ended&&!v.paused&&track.readyState==='live'){
+        try{rec.start(track);return}catch{}
+      }
+      stop('听写结束，已保留确认的片段。')
+    }
+    rec.flushVT=()=>{
+      if(stopping||run!==serial)return
+      stopping=true;status('正在整理最后一句…')
+      try{rec.stop()}catch{stop('听写已停止。');return}
+      setTimeout(()=>{if(serial===run)stop('听写结束，末句请核对。')},1800)
+    }
+    liveAbort=new AbortController()
+    v.addEventListener('seeking',()=>stop('跳转后已暂停，点听写可继续。'),{signal:liveAbort.signal})
+    v.addEventListener('ended',()=>{if(serial===run)rec.flushVT()},{signal:liveAbort.signal})
     rec.start(track)
-    display([],'浏览器听写');status('正在浏览器本地听写英语，点停止后可翻译或归档。')
+    status('正在本地听写'+name+' · 确认的句子将自动存入学习库')
   }
   async function request(action){
     change()
-    if(!vid||!video())return status('请先打开普通 YouTube 视频。')
+    if(!vid||!video())return status('请先打开普通视频并等待播放器就绪。')
     if(document.querySelector('#movie_player.ad-showing'))return status('请在广告播放完毕后再处理视频。')
     const target=vid,serial=++run
     busy(true)
+    if(action==='cc')return followCC(serial)
     if(action==='audio')return listen(serial)
     if(action==='source'||!rows.length){
       await load(target,serial)
@@ -574,7 +717,7 @@ footer{padding:8px 14px 9px 10px;gap:9px}
     }
     if(action==='translate'||action==='summary'){
       if(!(await chrome.storage.local.get('studyReady')).studyReady){
-        busy(false);return status('请点「学习库」设置 DeepSeek。YouTube 自带字幕和普通归档免费。')
+        busy(false);return status('请点「学习库」设置 DeepSeek。读取已有字幕和普通归档免费。')
       }
       if(!confirm('将当前视频的 '+rows.length+' 句字幕发给 DeepSeek 进行'+(action==='translate'?(state.target==='en'?'翻译（英语）':'翻译（简体中文）'):'总结')+'，按 API 用量计费。继续吗？')){busy(false);return}
     }
@@ -589,14 +732,12 @@ footer{padding:8px 14px 9px 10px;gap:9px}
       if(m.status)status(m.status)
       if(m.done)finish()
     })
-    p.postMessage({action,vid,rows,notes,marks:[...marks],at:video().currentTime,target:state.target,
-      author:document.querySelector('#owner #channel-name')?.textContent.trim()||'YouTube',
-      title:(document.querySelector('h1.ytd-watch-metadata')?.textContent||document.title).trim().replace(/ - YouTube$/,'')})
+    p.postMessage({action,vid,rows,notes,marks:[...marks],at:video().currentTime,target:state.target,...metadata()})
   }
 
   for(const k of buttons)$('#'+k).onclick=()=>request(k).catch(()=>{finish();status('读取未完成，请刷新视频后重试。')})
-  $('#mark').onclick=()=>{if(active<0)return;marks.has(active)?marks.delete(active):marks.add(active);remember();paint(active);tick(true)}
-  $('#stop').onclick=()=>{finish();status('已停止接收结果，已发出的请求可能仍会计费。')}
+  $('#mark').onclick=()=>{if(active<0)return;marks.has(active)?marks.delete(active):marks.add(active);remember();paint(active);tick(true);if(live)snapshot()}
+  $('#stop').onclick=()=>{if(asr?.flushVT)return asr.flushVT();const recording=!!ccTimer;if(recording)snapshot();finish();status(recording?'已停止实时记录 · 仅保留已识别的片段。':'已停止接收结果，已发出的请求可能仍会计费。')}
   let resumeTimer
   function pauseScroll(){
     if(!rows.length||list.scrollHeight<=list.clientHeight)return

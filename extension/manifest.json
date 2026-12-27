@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Video Translation",
-  "version": "0.2.2",
-  "description": "在 YouTube 显示可移动的双语字幕，并整理本地学习文档。",
+  "version": "0.3.1",
+  "description": "YouTube 与哔哩哔哩字幕导航、实时听写和学习笔记归档。",
   "permissions": [
     "storage"
   ],
@@ -28,11 +28,23 @@
     },
     {
       "js": [
+        "bilibili.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "matches": [
+        "https://www.bilibili.com/video/*"
+      ]
+    },
+    {
+      "js": [
         "opencc/t2cn.js",
+        "sources.js",
         "reader.js"
       ],
       "matches": [
-        "https://www.youtube.com/*"
+        "https://www.youtube.com/*",
+        "https://www.bilibili.com/video/*"
       ]
     }
   ],

@@ -1,7 +1,7 @@
 // Only extension pages and its worker can open this database.
 const vault = (() => {
   const db=new Promise((resolve,reject)=>{
-    const req=indexedDB.open('vt-settings',1)
+    const req=indexedDB.open('tingye-settings',1)
     req.onupgradeneeded=()=>req.result.createObjectStore('secrets')
     req.onsuccess=()=>resolve(req.result)
     req.onerror=()=>reject(req.error)
